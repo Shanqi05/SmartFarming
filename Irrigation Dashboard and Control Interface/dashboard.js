@@ -56,30 +56,6 @@ let connected = false,
 const pageSize = 6;
 const historyKey = () => (live ? 'live.' + endpoint : 'demo');
 const metric = () => $('metric').value;
-function route() {
-  const path = location.hash.slice(1);
-  const view = ['irrigation', 'history'].includes(path) ? path : 'overview';
-  document.querySelectorAll('nav a').forEach((a) => {
-    if (a.hash === '#' + view) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  });
-  $('title').textContent = {
-    overview: 'Farm overview',
-    irrigation: 'Irrigation',
-    history: 'Irrigation history',
-  }[view];
-  $('monitoring').hidden = $('analysis').hidden = view !== 'overview';
-  $('workspace').hidden = view === 'history';
-  if (view === 'irrigation') $('metric').value = 'soilMoisture';
-  $('events').querySelector('h2').lastChild.textContent =
-    view === 'history' ? 'All events' : 'Irrigation history';
-  page = 0;
-  renderHistory();
-  drawChart();
-  window.scrollTo(0, 0);
-}
-
-// Sensor cards use a 270 degree arc with a marker at the measured value.
 for (const [key, m] of Object.entries(metrics)) {
   $('metric').add(new Option(m.label, key));
   $('sensors').insertAdjacentHTML(
@@ -87,14 +63,6 @@ for (const [key, m] of Object.entries(metrics)) {
     `
     <article class="card sensor" id="sensor-${key}">
       <div><div class="sensorName">${m.label}</div><div class="value"></div><span class="pill"></span></div>
-      <div class="gauge" style="--color:${m.color}" aria-hidden="true">
-        <svg viewBox="0 0 90 90" fill="none" stroke-linecap="round" stroke-width="8">
-          <path d="M19.54 70.46 A36 36 0 1 1 70.46 70.46" stroke="currentColor" opacity=".14"/>
-          <path class="arc" d="M19.54 70.46 A36 36 0 1 1 70.46 70.46" stroke="currentColor" pathLength="100"/>
-          <circle r="4.5" fill="currentColor" stroke="white" stroke-width="2"/>
-        </svg>
-        <span data-icon="${key}">${icon(key)}</span>
-      </div>
     </article>`
   );
 }
@@ -115,13 +83,6 @@ function renderReadings() {
     const card = $('sensor-' + key),
       value = state?.[key],
       available = Number.isFinite(value);
-    const part = available ? Math.min(1, Math.max(0, value / m.max)) : 0;
-    const angle = ((135 + 270 * part) * Math.PI) / 180;
-    const marker = card.querySelector('circle');
-    marker.setAttribute('cx', 45 + 36 * Math.cos(angle));
-    marker.setAttribute('cy', 45 + 36 * Math.sin(angle));
-    marker.style.display = available ? '' : 'none';
-    card.querySelector('.arc').setAttribute('stroke-dasharray', 100 * part + ' 100');
     card.querySelector('.value').innerHTML =
       fixed(value, key === 'light' ? 0 : 1) + ' <small>' + m.unit + '</small>';
     const advice = notes.find((n) => n.key === key);
@@ -154,7 +115,7 @@ function renderReadings() {
     ? notes
         .map(
           (n) => `
-    <div class="note ${n.warn ? 'warn' : ''}"><span data-icon="${n.key}">${icon(n.key)}</span>
+    <div class="note ${n.warn ? 'warn' : ''}">
     <div><b>${escapeHTML(n.title)}</b>${escapeHTML(n.message)}</div></div>`
         )
         .join('')
@@ -621,6 +582,4 @@ $('optionsForm').onsubmit = (event) => {
   renderReadings();
   $('options').close();
 };
-window.addEventListener('hashchange', route);
 switchSource(false);
-route();

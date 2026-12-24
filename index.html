@@ -3,21 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FarmFlow · Smart farming</title>
-    <link rel="stylesheet" href="styles.css" />
-    <script src="icons.js" defer></script>
-    <script src="simulation.js" defer></script>
-    <script src="dashboard.js" defer></script>
+    <title>SmartFarming</title>
+    <link rel="stylesheet" href="Irrigation Dashboard and Control Interface/styles.css" />
+    <script src="Irrigation Dashboard and Control Interface/icons.js" defer></script>
+    <script src="Irrigation Dashboard and Control Interface/simulation.js" defer></script>
+    <script src="Irrigation Dashboard and Control Interface/dashboard.js" defer></script>
   </head>
   <body>
     <header>
       <div class="wrap bar">
-        <a href="#overview" class="brand"><span data-icon="sprout"></span>FarmFlow</a>
-        <nav aria-label="Dashboard">
-          <a href="#overview" aria-current="page"><span data-icon="grid"></span>Overview</a>
-          <a href="#irrigation"><span data-icon="drops"></span>Irrigation</a>
-          <a href="#history"><span data-icon="history"></span>History</a>
-        </nav>
+        <div>
+          <h1>SmartFarming</h1>
+          <span id="farmName"></span>
+        </div>
         <div class="connection">
           <button class="source" id="source">
             <i></i><span id="sourceText">Simulation</span><span data-icon="down"></span>
@@ -33,19 +31,12 @@
       </div>
     </header>
     <main class="wrap" id="main">
-      <div class="banner">
-        <h1 id="title">Farm overview</h1>
-        <div class="metadata">
-          <span data-icon="greenhouse"></span><span id="farmName">Greenhouse 01</span>
-          <span class="divider"></span><span data-icon="calendar"></span><span id="date"></span>
-        </div>
-      </div>
       <p id="notice" role="status" hidden></p>
       <section id="monitoring" aria-label="Sensor readings">
         <div class="sectionHead">
           <h2>Live conditions</h2>
           <div class="updated">
-            <span data-icon="refresh"></span><span id="updated">Waiting for readings</span>
+            <span id="date"></span> &middot; <span id="updated">Waiting for readings</span>
           </div>
         </div>
         <div class="sensors" id="sensors"></div>
@@ -53,11 +44,8 @@
       <div class="split" id="workspace">
         <section class="card trends">
           <div class="row">
-            <h2><span data-icon="chart"></span>Sensor trends</h2>
-            <label class="select"
-              ><select id="metric" aria-label="Sensor chart"></select
-              ><span data-icon="down"></span
-            ></label>
+            <h2>Sensor trends</h2>
+            <select id="metric" aria-label="Sensor chart"></select>
           </div>
           <div class="row chartHead">
             <span id="series"></span>
@@ -79,38 +67,33 @@
         </section>
         <section class="card control">
           <div class="row">
-            <h2><span data-icon="drops"></span>Irrigation control</h2>
+            <h2>Irrigation control</h2>
             <strong class="pill" id="pumpState" role="status"></strong>
           </div>
           <div class="segmented">
-            <button id="auto"><span data-icon="cycle"></span>Automatic</button>
-            <button id="manual"><span data-icon="hand"></span>Manual</button>
+            <button id="auto">Automatic</button>
+            <button id="manual">Manual</button>
           </div>
           <div class="buttons">
-            <button id="start" class="primary"><span data-icon="power"></span>Pump ON</button>
-            <button id="stop"><span data-icon="stop"></span>Pump OFF</button>
+            <button id="start" class="primary">Pump ON</button>
+            <button id="stop">Pump OFF</button>
           </div>
-          <p class="hint"><span data-icon="info"></span><span id="hint"></span></p>
+          <p class="hint"><span id="hint"></span></p>
           <div class="totals">
             <div><span>Est. water today</span><b id="water">—</b></div>
             <div><span>Flow rate</span><b id="flow">—</b></div>
           </div>
         </section>
       </div>
-      <section class="card" id="analysis">
-        <div class="row">
-          <h2><span data-icon="leaf"></span>Crop conditions</h2>
-          <strong class="pill" id="condition"></strong>
-        </div>
+      <details id="analysis">
+        <summary>Crop conditions <strong id="condition"></strong></summary>
         <div id="advice"></div>
-      </section>
-      <section class="card" id="events">
-        <div class="row">
-          <h2><span data-icon="history"></span>Irrigation history</h2>
-          <div class="actions">
-            <button class="primary" id="export"><span data-icon="download"></span>Export CSV</button>
-            <button id="clear" class="danger"><span data-icon="trash"></span>Clear all</button>
-          </div>
+      </details>
+      <details id="events">
+        <summary>Irrigation history</summary>
+        <div class="actions">
+          <button id="export"><span data-icon="download"></span>Export CSV</button>
+          <button id="clear" class="danger"><span data-icon="trash"></span>Clear all</button>
         </div>
         <div class="scroll">
           <table>
@@ -137,7 +120,7 @@
             ><button class="iconBtn" aria-label="Next page" id="next" data-icon="right"></button>
           </div>
         </div>
-      </section>
+      </details>
     </main>
     <dialog id="options">
       <form id="optionsForm">
