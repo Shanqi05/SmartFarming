@@ -1,0 +1,17 @@
+{
+    "ok": true,
+    "tick_id": 1,
+    "status": "warning",
+    "conditions": {
+        "temperature": "normal",
+        "humidity": "normal",
+        "soil_moisture": "low",
+        "light_intensity": "normal"
+    },
+    "warnings": [
+        "Dry soil"
+    ],
+    "recommendations": [
+        "Irrigation required"
+    ]
+}

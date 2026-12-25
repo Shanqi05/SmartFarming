@@ -1,0 +1,8 @@
+{
+    "ok": false,
+    "tick_id": 1,
+    "error": {
+        "code": "INVALID_INPUT",
+        "message": "humidity must be in 0..100"
+    }
+}

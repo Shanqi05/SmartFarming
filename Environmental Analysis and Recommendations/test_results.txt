@@ -1,0 +1,34 @@
+test_all_abnormal_conditions (test_analyzer.TestFarmAnalyzer.test_all_abnormal_conditions) ... ok
+test_dry_soil_boundary (test_analyzer.TestFarmAnalyzer.test_dry_soil_boundary) ... ok
+test_low_light (test_analyzer.TestFarmAnalyzer.test_low_light) ... ok
+test_lower_boundaries (test_analyzer.TestFarmAnalyzer.test_lower_boundaries) ... ok
+test_multiple_warnings (test_analyzer.TestFarmAnalyzer.test_multiple_warnings) ... ok
+test_normal_conditions (test_analyzer.TestFarmAnalyzer.test_normal_conditions) ... ok
+test_upper_boundaries (test_analyzer.TestFarmAnalyzer.test_upper_boundaries) ... ok
+test_wet_soil_boundary (test_analyzer.TestFarmAnalyzer.test_wet_soil_boundary) ... ok
+test_cli_invalid_argument_count (test_analyzer.TestFarmAnalyzerCLI.test_cli_invalid_argument_count) ... ok
+test_cli_invalid_hex (test_analyzer.TestFarmAnalyzerCLI.test_cli_invalid_hex) ... ok
+test_cli_invalid_json (test_analyzer.TestFarmAnalyzerCLI.test_cli_invalid_json) ... ok
+test_cli_invalid_sensor_values (test_analyzer.TestFarmAnalyzerCLI.test_cli_invalid_sensor_values) ... ok
+test_cli_invalid_tick_id (test_analyzer.TestFarmAnalyzerCLI.test_cli_invalid_tick_id) ... ok
+test_cli_invalid_utf8 (test_analyzer.TestFarmAnalyzerCLI.test_cli_invalid_utf8) ... ok
+test_cli_missing_field (test_analyzer.TestFarmAnalyzerCLI.test_cli_missing_field) ... ok
+test_cli_non_object (test_analyzer.TestFarmAnalyzerCLI.test_cli_non_object) ... ok
+test_cli_nonfinite_values (test_analyzer.TestFarmAnalyzerCLI.test_cli_nonfinite_values) ... ok
+test_cli_normal (test_analyzer.TestFarmAnalyzerCLI.test_cli_normal) ... ok
+test_cli_oversized_hex (test_analyzer.TestFarmAnalyzerCLI.test_cli_oversized_hex) ... ok
+test_cli_valid_range_limits (test_analyzer.TestFarmAnalyzerCLI.test_cli_valid_range_limits) ... ok
+test_cli_warning (test_analyzer.TestFarmAnalyzerCLI.test_cli_warning) ... ok
+test_boolean_value (test_analyzer.TestSensorReading.test_boolean_value) ... ok
+test_invalid_data_type (test_analyzer.TestSensorReading.test_invalid_data_type) ... ok
+test_invalid_humidity (test_analyzer.TestSensorReading.test_invalid_humidity) ... ok
+test_invalid_soil_moisture (test_analyzer.TestSensorReading.test_invalid_soil_moisture) ... ok
+test_invalid_tick_id (test_analyzer.TestSensorReading.test_invalid_tick_id) ... ok
+test_invalid_timestamp (test_analyzer.TestSensorReading.test_invalid_timestamp) ... ok
+test_missing_field (test_analyzer.TestSensorReading.test_missing_field) ... ok
+test_valid_reading (test_analyzer.TestSensorReading.test_valid_reading) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 3.391s
+
+OK
