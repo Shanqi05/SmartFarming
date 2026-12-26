@@ -25,6 +25,10 @@ button { justify-content: center; min-height: 36px }
 button:hover:enabled { background: #edf4ef; color: #154c34 }
 button:disabled { opacity: .48; cursor: default }
 button[aria-pressed=true],.primary { background: #216346; color: white; border-color: #216346 }
+#start:enabled, #stop:enabled { color: white; font-weight: 600 }
+#start:enabled { background: #216346; border-color: #216346 }
+#stop:enabled { background: #ae3434; border-color: #ae3434 }
+.buttons button:enabled:hover { filter: brightness(.9) }
 [data-icon] svg { display: block; width: 16px; height: 16px }
 .iconBtn,td button { padding: 8px }
 td button { border: none }

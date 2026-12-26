@@ -1,0 +1,9 @@
+{
+    "mode": "auto",
+    "ok": true,
+    "pump_on": true,
+    "reason": "DRY_SOIL",
+    "safety_stop": false,
+    "tick_id": 1,
+    "water_liters": 0.0
+}

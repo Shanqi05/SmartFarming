@@ -142,10 +142,12 @@ function renderControl() {
     : pending
       ? 'Waiting for the controller to confirm.'
       : !manual
-        ? 'Starts below 40% soil moisture and stops at 60%.'
+        ? 'Select Manual to control the pump yourself.'
         : wet
           ? 'Pump locked to avoid overwatering at 60% or above.'
-          : 'Manual control is active. The pump stops at 60%.';
+          : state.pump
+            ? 'Select Pump OFF to stop watering.'
+            : 'Select Pump ON to start watering.';
   $('water').innerHTML = fixed(ready ? state.waterLitres : null, 2) + ' <small>L</small>';
   $('flow').innerHTML = fixed(ready ? state.flowRate : null) + ' <small>L/min</small>';
 }

@@ -1,0 +1,157 @@
+[
+  {
+    "id": "aa33000000000000",
+    "type": "tab",
+    "label": "Smart Farming | Python + C++"
+  },
+  {
+    "id": "aa33000000000001",
+    "type": "websocket-listener",
+    "path": "/smart-farming/irrigation",
+    "wholemsg": "false"
+  },
+  {
+    "id": "aa33000000000002",
+    "z": "aa33000000000000",
+    "type": "websocket in",
+    "name": "Dashboard",
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "aa33000000000004"
+      ]
+    ],
+    "server": "aa33000000000001",
+    "client": ""
+  },
+  {
+    "id": "aa33000000000003",
+    "z": "aa33000000000000",
+    "type": "inject",
+    "name": "5 second sensor tick",
+    "x": 130,
+    "y": 200,
+    "wires": [
+      [
+        "aa33000000000004"
+      ]
+    ],
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "topic": "tick",
+    "repeat": "5",
+    "once": true,
+    "onceDelay": 0.2
+  },
+  {
+    "id": "aa33000000000004",
+    "z": "aa33000000000000",
+    "type": "function",
+    "name": "Prepare request",
+    "x": 360,
+    "y": 140,
+    "wires": [
+      [
+        "aa33000000000005"
+      ],
+      [
+        "aa33000000000007"
+      ]
+    ],
+    "outputs": 2,
+    "func": "const tick = msg.topic === 'tick';\nconst s = {...(flow.get('state') || {soil:25, water:0, pump:false, mode:'auto', command:'off', id:0})};\nfunction reply(data) {\n    msg.payload = JSON.stringify(data);\n    return [null,msg];\n}\nif (!tick) {\n    let c;\n    try { c = JSON.parse(msg.payload); } catch {}\n    if (c?.action === 'status' && s.id)\n        return reply(s.status || {error:'Waiting for a valid controller reading.'});\n    if (c?.action === 'mode' && ['automatic','manual'].includes(c.value)) {\n        s.mode = c.value === 'automatic' ? 'auto' : 'manual';\n        s.command = 'off';\n    } else if (c?.action === 'pump' && typeof c.value === 'boolean' && s.mode === 'manual') {\n        s.command = c.value ? 'on' : 'off';\n    } else if (c?.action !== 'status') return reply({error:'Invalid command.'});\n}\nif (flow.get('pending')) {\n    flow.set('waiting', [...(flow.get('waiting') || []), msg]);\n    return null;\n}\nconst elapsed = tick && s.id ? 5 : 0;\nif (elapsed) s.soil = Math.min(100, Math.max(0,s.soil + (s.pump ? 5 : -3)));\nconst day = new Date().toDateString();\nif (s.day !== day) s.water = 0;\ns.day = day;\nconst sensor = {tick_id:++s.id,timestamp:new Date().toISOString(),temperature:30,\n    humidity:65,soil_moisture:s.soil,light_intensity:75};\nconst input = {sensor, mode:s.mode,manual_command:s.command,previous_pump_on:s.pump,\n    previous_water_liters:s.water,elapsed_seconds:elapsed};\nmsg.payload = Buffer.from(JSON.stringify(input)).toString('hex');\nmsg.sensor = sensor;\nmsg.nextState = s;\nflow.set('pending',s.id);\nreturn [msg,null];"
+  },
+  {
+    "id": "aa33000000000005",
+    "z": "aa33000000000000",
+    "type": "exec",
+    "name": "C++ controller",
+    "x": 590,
+    "y": 120,
+    "wires": [
+      [
+        "aa33000000000008"
+      ],
+      [],
+      []
+    ],
+    "command": ".\\build\\irrigation_controller.exe",
+    "addpay": "payload",
+    "append": "",
+    "useSpawn": "false",
+    "timer": "2",
+    "winHide": true,
+    "oldrc": false
+  },
+  {
+    "id": "aa33000000000006",
+    "z": "aa33000000000000",
+    "type": "function",
+    "name": "Match responses and update status",
+    "x": 830,
+    "y": 300,
+    "wires": [
+      [
+        "aa33000000000007"
+      ],
+      [
+        "aa33000000000004"
+      ]
+    ],
+    "outputs": 2,
+    "func": "const s = msg.nextState;\nif (!s || flow.get('pending') !== s.id) return null;\nflow.set('pending',null);\nlet r;\ntry { r = JSON.parse(msg.controller.stdout); } catch {}\nif (msg.controller.code === 0 && r?.ok === true && r.tick_id === s.id && r.mode === s.mode &&\n    typeof r.pump_on === 'boolean' && typeof r.safety_stop === 'boolean' &&\n    Number.isFinite(r.water_liters) && r.water_liters >= s.water &&\n    ['WET_CUTOFF','DRY_SOIL','HOLD_STATE','MANUAL_ON','MANUAL_OFF'].includes(r.reason)) {\n    s.pump = r.pump_on;\n    s.water = r.water_liters;\n    if (r.safety_stop) s.command = 'off';\n    s.status = {mode:s.mode === 'auto' ? 'automatic' : 'manual',pump:s.pump,\n        waterLitres:s.water,flowRate:s.pump ? 2 : 0,soilMoisture:s.soil,\n        temperature:msg.sensor.temperature,humidity:msg.sensor.humidity,light:msg.sensor.light_intensity,reason:r.reason,tick_id:s.id,safety_stop:r.safety_stop};\n} else {\n    s.pump = false;\n    s.command = 'off';\n    s.status = {error:'C++ request failed. Pump forced off.'};\n}\n// Analysis failure leaves the validated pump result available.\nif (!s.status.error && msg.rc?.code === 0) {\n    try {\n        const a = JSON.parse(msg.payload);\n        if (a.ok === true && a.tick_id === s.id) {\n            const metrics = [\n                ['temperature','temperature','Temperature'],\n                ['humidity','humidity','Humidity'],\n                ['soil_moisture','soilMoisture','Soil moisture'],\n                ['light_intensity','light','Light intensity']\n            ];\n            let i = 0;\n            s.status.recommendations = metrics.map(([field,key,label]) => {\n                if (a.conditions[field] === 'normal')\n                    return {key,title:label,message:'Within the normal range.',warn:false};\n                return {key,title:a.warnings[i],message:a.recommendations[i++],warn:true};\n            });\n        }\n    } catch { node.warn('Python analysis unavailable'); }\n}\nflow.set('state',s);\nconst queue = flow.get('waiting') || [];\nconst next = queue.shift();\nflow.set('waiting',queue);\nmsg.payload = JSON.stringify(s.status);\nreturn [msg._session ? msg : null,next || null];"
+  },
+  {
+    "id": "aa33000000000007",
+    "z": "aa33000000000000",
+    "type": "websocket out",
+    "name": "Dashboard reply",
+    "x": 1110,
+    "y": 300,
+    "wires": [],
+    "server": "aa33000000000001",
+    "client": ""
+  },
+  {
+    "id": "aa33000000000008",
+    "z": "aa33000000000000",
+    "type": "function",
+    "name": "Send same sensor to Python",
+    "x": 840,
+    "y": 120,
+    "wires": [
+      [
+        "aa33000000000009"
+      ]
+    ],
+    "outputs": 1,
+    "func": "msg.controller = {stdout:msg.payload, code:msg.rc?.code};\nmsg.payload = Buffer.from(JSON.stringify(msg.sensor)).toString('hex');\nreturn msg;"
+  },
+  {
+    "id": "aa33000000000009",
+    "z": "aa33000000000000",
+    "type": "exec",
+    "name": "Member 2 analysis",
+    "x": 840,
+    "y": 200,
+    "wires": [
+      [
+        "aa33000000000006"
+      ],
+      [],
+      []
+    ],
+    "command": "python -B \"../Environmental Analysis and Recommendations/farm_analyzer.py\"",
+    "addpay": "payload",
+    "append": "",
+    "useSpawn": "false",
+    "timer": "2",
+    "winHide": true,
+    "oldrc": false
+  }
+]

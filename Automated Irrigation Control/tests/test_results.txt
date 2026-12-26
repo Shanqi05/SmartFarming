@@ -1,0 +1,38 @@
+-- Configuring done (0.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: C:/Users/Ng Xin Yuan/SmartFarming/Automated Irrigation Control/build
+[1/2] Building CXX object CMakeFiles/irrigation_controller.dir/main.cpp.obj
+[2/2] Linking CXX executable irrigation_controller.exe
+test_all_automatic_boundaries (__main__.ControllerTests.test_all_automatic_boundaries) ... ok
+test_automatic_ignores_manual_command (__main__.ControllerTests.test_automatic_ignores_manual_command) ... ok
+test_invalid_control_values (__main__.ControllerTests.test_invalid_control_values) ... ok
+test_invalid_hex (__main__.ControllerTests.test_invalid_hex) ... ok
+test_invalid_json (__main__.ControllerTests.test_invalid_json) ... ok
+test_invalid_sensor_values (__main__.ControllerTests.test_invalid_sensor_values) ... ok
+test_invalid_suffix (__main__.ControllerTests.test_invalid_suffix) ... ok
+test_invalid_tick_ids (__main__.ControllerTests.test_invalid_tick_ids) ... ok
+test_invalid_timestamp (__main__.ControllerTests.test_invalid_timestamp) ... ok
+test_manual_commands (__main__.ControllerTests.test_manual_commands) ... ok
+test_manual_stop_counts_previous_interval (__main__.ControllerTests.test_manual_stop_counts_previous_interval) ... ok
+test_missing_each_required_field (__main__.ControllerTests.test_missing_each_required_field) ... ok
+test_nine_tick_automatic_trace (__main__.ControllerTests.test_nine_tick_automatic_trace) ... ok
+test_reject_uppercase_hex (__main__.ControllerTests.test_reject_uppercase_hex) ... ok
+test_sample_input (__main__.ControllerTests.test_sample_input) ... ok
+test_sensor_boundary_normal (__main__.ControllerTests.test_sensor_boundary_normal) ... ok
+test_shared_fixtures (__main__.ControllerTests.test_shared_fixtures) ... ok
+test_stateless_calls (__main__.ControllerTests.test_stateless_calls) ... ok
+test_t02_hot_humid_dry (__main__.ControllerTests.test_t02_hot_humid_dry) ... ok
+test_t05_manual_on_then_off (__main__.ControllerTests.test_t05_manual_on_then_off) ... ok
+test_valid_timestamps (__main__.ControllerTests.test_valid_timestamps) ... ok
+test_water_usage_previous_pump_off (__main__.ControllerTests.test_water_usage_previous_pump_off) ... ok
+test_water_usage_previous_pump_on (__main__.ControllerTests.test_water_usage_previous_pump_on) ... ok
+test_wet_cutoff_counts_completed_interval (__main__.ControllerTests.test_wet_cutoff_counts_completed_interval) ... ok
+test_wet_cutoff_overrides_manual (__main__.ControllerTests.test_wet_cutoff_overrides_manual) ... ok
+test_wrong_cli_argument_count (__main__.ControllerTests.test_wrong_cli_argument_count) ... ok
+test_wrong_sensor_type (__main__.ControllerTests.test_wrong_sensor_type) ... ok
+test_zero_elapsed (__main__.ControllerTests.test_zero_elapsed) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 2.193s
+
+OK

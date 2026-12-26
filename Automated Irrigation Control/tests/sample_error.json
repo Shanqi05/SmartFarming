@@ -1,0 +1,8 @@
+{
+    "error": {
+        "code": "INVALID_INPUT",
+        "message": "soil_moisture is outside the accepted range"
+    },
+    "ok": false,
+    "tick_id": 1
+}
