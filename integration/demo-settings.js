@@ -11,8 +11,8 @@ function database(request) {
 module.exports = {
     uiHost: '127.0.0.1',
     uiPort: 1881,
-    httpAdminRoot: false,
+    httpAdminRoot: "/red",
     httpStatic: path.join(member4, 'runtime', 'public'),
     functionGlobalContext: {database},
-    disableEditor: true
+    flowFile: path.join(__dirname, "integration_flow.json")
 };

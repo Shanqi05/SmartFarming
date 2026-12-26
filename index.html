@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SmartFarming</title>
     <link rel="stylesheet" href="Irrigation Dashboard and Control Interface/styles.css" />
-    <script src="Irrigation Dashboard and Control Interface/icons.js" defer></script>
     <script src="Irrigation Dashboard and Control Interface/simulation.js" defer></script>
     <script src="Irrigation Dashboard and Control Interface/dashboard.js" defer></script>
   </head>
@@ -18,15 +17,9 @@
         </div>
         <div class="connection">
           <button class="source" id="source">
-            <i></i><span id="sourceText">Simulation</span><span data-icon="down"></span>
+            <span id="sourceText">Simulation</span>
           </button>
-          <button
-            class="iconBtn"
-            id="settings"
-            title="Dashboard settings"
-            aria-label="Dashboard settings"
-            data-icon="gear"
-          ></button>
+          <button id="settings">Settings</button>
         </div>
       </div>
     </header>
@@ -36,7 +29,7 @@
         <div class="sectionHead">
           <h2>Live conditions</h2>
           <div class="updated">
-            <span id="date"></span> &middot; <span id="updated">Waiting for readings</span>
+            <span id="date"></span> &nbsp; <span id="updated">Waiting for readings</span>
           </div>
         </div>
         <div class="sensors" id="sensors"></div>
@@ -68,7 +61,7 @@
         <section class="card control">
           <div class="row">
             <h2>Irrigation control</h2>
-            <strong class="pill" id="pumpState" role="status"></strong>
+            <strong id="pumpState" role="status"></strong>
           </div>
           <div class="segmented">
             <button id="auto">Automatic</button>
@@ -80,20 +73,20 @@
           </div>
           <p class="hint"><span id="hint"></span></p>
           <div class="totals">
-            <div><span>Est. water today</span><b id="water">—</b></div>
+            <div><span>Estimated water today</span><b id="water">—</b></div>
             <div><span>Flow rate</span><b id="flow">—</b></div>
           </div>
         </section>
       </div>
-      <details id="analysis">
+      <details id="analysis" open>
         <summary>Crop conditions <strong id="condition"></strong></summary>
         <div id="advice"></div>
       </details>
       <details id="events">
         <summary>Irrigation history</summary>
         <div class="actions">
-          <button id="export"><span data-icon="download"></span>Export CSV</button>
-          <button id="clear" class="danger"><span data-icon="trash"></span>Clear all</button>
+          <button id="export">Export CSV</button>
+          <button id="clear" class="danger">Clear all</button>
         </div>
         <div class="scroll">
           <table>
@@ -115,9 +108,9 @@
         <div class="row pagination">
           <span id="count"></span>
           <div class="actions">
-            <button class="iconBtn" aria-label="Previous page" id="prev" data-icon="left"></button
+            <button aria-label="Previous page" id="prev">Prev</button
             ><span id="page"></span
-            ><button class="iconBtn" aria-label="Next page" id="next" data-icon="right"></button>
+            ><button aria-label="Next page" id="next">Next</button>
           </div>
         </div>
       </details>
@@ -126,7 +119,7 @@
       <form id="optionsForm">
         <div class="row">
           <h2>Dashboard settings</h2>
-          <button type="button" aria-label="Close" class="iconBtn" data-close data-icon="x"></button>
+          <button type="button" aria-label="Close" data-close>Close</button>
         </div>
         <label>Farm name<input maxlength="36" id="nameInput" required pattern=".*\S.*" /></label>
         <label
@@ -137,8 +130,8 @@
         >
         <div id="demoOptions">
           <p>
-            Simulated readings refresh every 3 seconds. The pump runs at 6 L/min and stops at 60% soil
-            moisture.
+            Simulated readings refresh every 3 seconds and the pump runs at 6 L/min and stops at 60% soil
+            moisture
           </p>
           <label
             >Simulated soil moisture (%)<input
@@ -161,7 +154,7 @@
           <p>
             Run <b>start-dashboard.cmd</b> and open
             <a href="http://127.0.0.1:1881/">the live dashboard</a> for Python recommendations,
-            C++ pump controls and shared irrigation history. Simulation history stays in this browser.
+            C++ pump controls and shared irrigation history<br>Simulation history stays in this browser
           </p>
         </div>
         <p id="formError" role="alert"></p>

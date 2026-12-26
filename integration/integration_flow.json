@@ -15,8 +15,8 @@
     "z": "aa33000000000000",
     "type": "websocket in",
     "name": "Dashboard",
-    "x": 120,
-    "y": 100,
+    "x": 110,
+    "y": 160,
     "wires": [
       [
         "aa33000000000004"
@@ -31,7 +31,7 @@
     "type": "inject",
     "name": "5 second sensor tick",
     "x": 130,
-    "y": 200,
+    "y": 240,
     "wires": [
       [
         "aa33000000000004"
@@ -52,12 +52,13 @@
     "id": "aa33000000000004",
     "z": "aa33000000000000",
     "type": "function",
-    "name": "Prepare request",
-    "x": 360,
-    "y": 140,
+    "name": "Generate sensor readings",
+    "x": 370,
+    "y": 200,
     "wires": [
       [
-        "aa33000000000005"
+        "aa33000000000005",
+        "aa33000000000010"
       ],
       [
         "aa33000000000007"
@@ -71,11 +72,12 @@
     "z": "aa33000000000000",
     "type": "exec",
     "name": "C++ controller",
-    "x": 590,
-    "y": 120,
+    "x": 600,
+    "y": 200,
     "wires": [
       [
-        "aa33000000000008"
+        "aa33000000000008",
+        "aa33000000000021"
       ],
       [],
       []
@@ -93,8 +95,8 @@
     "z": "aa33000000000000",
     "type": "function",
     "name": "Match responses and update status",
-    "x": 830,
-    "y": 300,
+    "x": 610,
+    "y": 560,
     "wires": [
       [
         "aa33000000000007"
@@ -111,8 +113,8 @@
     "z": "aa33000000000000",
     "type": "websocket out",
     "name": "Dashboard reply",
-    "x": 1110,
-    "y": 300,
+    "x": 980,
+    "y": 560,
     "wires": [],
     "server": "aa33000000000001",
     "client": ""
@@ -122,8 +124,8 @@
     "z": "aa33000000000000",
     "type": "function",
     "name": "Send same sensor to Python",
-    "x": 840,
-    "y": 120,
+    "x": 610,
+    "y": 320,
     "wires": [
       [
         "aa33000000000009"
@@ -137,11 +139,12 @@
     "z": "aa33000000000000",
     "type": "exec",
     "name": "Member 2 analysis",
-    "x": 840,
-    "y": 200,
+    "x": 610,
+    "y": 440,
     "wires": [
       [
-        "aa33000000000006"
+        "aa33000000000006",
+        "aa33000000000022"
       ],
       [],
       []
@@ -153,5 +156,82 @@
     "timer": "2",
     "winHide": true,
     "oldrc": false
+  },
+  {
+    "id": "aa33000000000010",
+    "z": "aa33000000000000",
+    "type": "debug",
+    "name": "Sensor readings",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "sensor",
+    "targetType": "msg",
+    "x": 610,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "aa33000000000021",
+    "z": "aa33000000000000",
+    "type": "json",
+    "name": "Decode JSON",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "x": 850,
+    "y": 200,
+    "wires": [
+      [
+        "aa33000000000011"
+      ]
+    ]
+  },
+  {
+    "id": "aa33000000000011",
+    "z": "aa33000000000000",
+    "type": "debug",
+    "name": "C++ pump decision",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1080,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "aa33000000000022",
+    "z": "aa33000000000000",
+    "type": "json",
+    "name": "Decode JSON",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "x": 850,
+    "y": 440,
+    "wires": [
+      [
+        "aa33000000000012"
+      ]
+    ]
+  },
+  {
+    "id": "aa33000000000012",
+    "z": "aa33000000000000",
+    "type": "debug",
+    "name": "Python crop analysis",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1080,
+    "y": 440,
+    "wires": []
   }
 ]

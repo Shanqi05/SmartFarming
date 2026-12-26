@@ -1,10 +1,10 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const metrics = {
-  temperature: { label: 'Temperature', unit: '°C', color: '#ed7947', max: 50 },
-  humidity: { label: 'Humidity', unit: '%', color: '#4197e6', max: 100 },
-  soilMoisture: { label: 'Soil moisture', unit: '%', color: '#209865', max: 100 },
-  light: { label: 'Light intensity', unit: 'lux', color: '#efa91d', max: 1200 },
+  temperature: { label: 'Temperature', unit: '°C', color: '#ed7947' },
+  humidity: { label: 'Humidity', unit: '%', color: '#4197e6' },
+  soilMoisture: { label: 'Soil moisture', unit: '%', color: '#209865' },
+  light: { label: 'Light intensity', unit: 'lux', color: '#efa91d' },
 };
 const timeText = (time) => new Date(time).toLocaleTimeString('en-GB');
 const dateText = (time) =>
@@ -33,7 +33,7 @@ function save(key, value) {
   try {
     localStorage.setItem('farmflow.' + key, JSON.stringify(value));
   } catch {
-    notify('Storage unavailable. Changes will last only in this tab.');
+    notify('Storage unavailable - changes will last only in this tab');
   }
 }
 
@@ -65,14 +65,16 @@ for (const [key, m] of Object.entries(metrics)) {
     'beforeend',
     `
     <article class="card sensor" id="sensor-${key}">
-      <div><div class="sensorName">${m.label}</div><div class="value"></div><meter aria-label="${m.label}" min="0"></meter><span class="pill"></span></div>
+      <div class="sensorName">${m.label}</div>
+      <div class="reading"><div class="value"></div><span class="statusText"></span></div>
+      <button class="chartLink" aria-label="Show ${m.label} trend" data-metric="${key}"></button>
     </article>`
   );
 }
 $('metric').value = 'soilMoisture';
-function pill(el, name, type = '') {
-  el.className = 'pill ' + type;
-  el.innerHTML = '<i></i>' + escapeHTML(name);
+function setStatus(el, name, type = '') {
+  el.className = 'statusText ' + type;
+  el.textContent = name;
 }
 function renderReadings() {
   $('farmName').textContent = farm;
@@ -88,11 +90,6 @@ function renderReadings() {
       available = Number.isFinite(value);
     card.querySelector('.value').innerHTML =
       fixed(value, key === 'light' ? 0 : 1) + ' <small>' + m.unit + '</small>';
-    const gauge = card.querySelector('meter');
-    gauge.hidden = !available;
-    gauge.max = m.max;
-    gauge.value = available ? value : 0;
-    gauge.style.setProperty('--gauge', m.color);
     const advice = notes.find((n) => n.key === key);
     let label = 'No data',
       type = 'off';
@@ -107,10 +104,10 @@ function renderReadings() {
         }[key];
       type = advice.warn ? 'warn' : '';
     } else if (available) label = 'Measured';
-    pill(card.querySelector('.pill'), label, type);
+    setStatus(card.querySelector('.statusText'), label, type);
   }
   const warnings = notes.filter((n) => n.warn).length;
-  pill(
+  setStatus(
     $('condition'),
     !notes.length
       ? 'Awaiting analysis'
@@ -124,10 +121,10 @@ function renderReadings() {
         .map(
           (n) => `
     <div class="note ${n.warn ? 'warn' : ''}">
-    <div><b>${escapeHTML(n.title)}</b>${escapeHTML(n.message)}</div></div>`
+    <div><b>${escapeHTML(n.title)}</b> &ndash; ${escapeHTML(n.message.replace(/\.+$/, ''))}</div></div>`
         )
         .join('')
-    : '<div class="note">Waiting for crop recommendations from Python.</div>';
+    : '<div class="note">Waiting for crop recommendations from Python</div>';
 }
 
 function renderControl() {
@@ -135,9 +132,9 @@ function renderControl() {
   const manual = state?.mode === 'manual';
   const locked = !ready || pending;
   const wet = state?.soilMoisture >= 60;
-  pill(
+  setStatus(
     $('pumpState'),
-    ready ? (state.pump ? 'Pump ON' : 'Pump OFF') : 'Unavailable',
+    ready ? (state.pump ? 'ON' : 'OFF') : 'Unavailable',
     ready && state.pump ? '' : 'off'
   );
   $('auto').setAttribute('aria-pressed', ready && !manual);
@@ -146,16 +143,16 @@ function renderControl() {
   $('start').disabled = locked || !manual || state.pump || wet;
   $('stop').disabled = locked || !manual || !state.pump;
   $('hint').textContent = !ready
-    ? 'Waiting for a confirmed pump status.'
+    ? 'Waiting for a confirmed pump status'
     : pending
-      ? 'Waiting for the controller to confirm.'
+      ? 'Waiting for the controller to confirm'
       : !manual
-        ? 'Select Manual to control the pump yourself.'
+        ? 'Select Manual to control the pump yourself'
         : wet
-          ? 'Pump locked to avoid overwatering at 60% or above.'
+          ? 'Pump locked to avoid overwatering at 60% or above'
           : state.pump
-            ? 'Select Pump OFF to stop watering.'
-            : 'Select Pump ON to start watering.';
+            ? 'Select Pump OFF to stop watering'
+            : 'Select Pump ON to start watering';
   $('water').innerHTML = fixed(ready ? state.waterLitres : null, 2) + ' <small>L</small>';
   $('flow').innerHTML = fixed(ready ? state.flowRate : null) + ' <small>L/min</small>';
 }
@@ -249,7 +246,7 @@ function request(action = 'status', value) {
   socket.send(JSON.stringify({ action, value }));
   clearTimeout(timeout);
   timeout = setTimeout(() => {
-    fail('No reply from the controller.');
+    fail('No reply from the controller');
     socket.close();
   }, 5500);
 }
@@ -257,6 +254,9 @@ $('auto').onclick = () => request('mode', 'automatic');
 $('manual').onclick = () => request('mode', 'manual');
 $('start').onclick = () => request('pump', true);
 $('stop').onclick = () => request('pump', false);
+function plainMessage(message) {
+  return message.replace(/\.+$/, '').replace(/\.\s+/g, ' - ');
+}
 function fail(message) {
   clearTimeout(timeout);
   queuedCommand = null;
@@ -264,8 +264,8 @@ function fail(message) {
   $('source').classList.add('error');
   $('notice').hidden = false;
   $('notice').textContent =
-    message +
-    ' Controls are disabled. Check Node-RED and the C++ service or select Simulation in settings.';
+    plainMessage(message) +
+    ' - Controls disabled - check Node-RED and the C++ service or select Simulation in settings';
   state = null;
   notes = [];
   renderReadings();
@@ -278,7 +278,7 @@ function receive(event) {
   try {
     data = JSON.parse(event.data);
   } catch {
-    return fail('Invalid Node-RED response.');
+    return fail('Invalid Node-RED response');
   }
   if (data?.error) return fail(String(data.error));
   if (
@@ -288,7 +288,7 @@ function receive(event) {
     ![data.soilMoisture, data.waterLitres, data.flowRate].every((n) => Number.isFinite(n) && n >= 0) ||
     data.soilMoisture > 100
   )
-    return fail('Incomplete controller status.');
+    return fail('Incomplete controller status');
   const { mode, pump, soilMoisture, waterLitres, flowRate } = data;
   const next = { time: Date.now(), mode, pump, soilMoisture, waterLitres, flowRate };
   for (const k of ['temperature', 'humidity', 'light']) if (Number.isFinite(data[k])) next[k] = data[k];
@@ -312,14 +312,14 @@ function receive(event) {
   }
   if (data.storageError || !advice.length) {
     $('notice').hidden = false;
-    $('notice').textContent = data.storageError || 'Python analysis unavailable.';
+    $('notice').textContent = plainMessage(data.storageError || 'Python analysis unavailable');
   }
   accept(next, advice);
   if (queuedCommand) {
     const { action, value } = queuedCommand;
     queuedCommand = null;
     if (action === 'pump' && (mode !== 'manual' || (value && soilMoisture >= 60))) {
-      notify('The current mode or soil moisture prevents that command.');
+      notify('The current mode or soil moisture prevents that command');
     } else request(action, value);
   }
 }
@@ -332,13 +332,13 @@ function openSocket() {
     if (socket === ws) receive(event);
   };
   ws.onclose = () => {
-    if (socket === ws) fail('Node-RED disconnected. Retrying automatically.');
+    if (socket === ws) fail('Node-RED disconnected - retrying automatically');
   };
 }
 function beginLive() {
   events = read(historyKey(), []);
   $('notice').hidden = false;
-  $('notice').textContent = 'Connecting to Node-RED…';
+  $('notice').textContent = 'Connecting to Node-RED';
   renderReadings();
   renderControl();
   openSocket();
@@ -361,7 +361,6 @@ function switchSource(useLive) {
   live = useLive;
   const percentageLight = live && new URL(endpoint).port === '1881';
   metrics.light.unit = percentageLight ? '%' : 'lux';
-  metrics.light.max = percentageLight ? 100 : 1200;
   $('sourceText').textContent = live ? 'Node-RED' : 'Simulation';
   $('source').classList.remove('error');
   $('notice').hidden = true;
@@ -381,7 +380,7 @@ function drawChart() {
     m = metrics[key];
   const W = graph.clientWidth,
     H = graph.clientHeight;
-  $('series').innerHTML = '<i style="background:' + m.color + '"></i>' + m.label + ' (' + m.unit + ')';
+  $('series').textContent = m.label + ' (' + m.unit + ')';
   if (!W || !H) return;
   const end = samples.at(-1)?.time || Date.now(),
     start = end - range * 1000;
@@ -434,7 +433,19 @@ function drawChart() {
   }
   graph.innerHTML = svg;
 }
-$('metric').onchange = drawChart;
+function selectMetric(key) {
+  $('metric').value = key;
+  pointer = null;
+  for (const button of document.querySelectorAll('.chartLink')) {
+    button.setAttribute('aria-pressed', button.dataset.metric === key);
+  }
+  drawChart();
+}
+$('metric').onchange = () => selectMetric(metric());
+for (const button of document.querySelectorAll('.chartLink')) {
+  button.onclick = () => selectMetric(button.dataset.metric);
+}
+selectMetric(metric());
 document.querySelectorAll('[data-range]').forEach(
   (btn) =>
     (btn.onclick = () => {
@@ -496,18 +507,18 @@ function renderHistory() {
       if (i === 4) {
         const label = document.createElement('span');
         cell.append(label);
-        pill(label, value, e.pump ? '' : 'off');
+        setStatus(label, value, e.pump ? '' : 'off');
       } else cell.textContent = value + (i === 5 ? '%' : i === 6 ? ' L' : '');
     });
     const btn = document.createElement('button');
     btn.title = 'Delete event';
     btn.setAttribute('aria-label', 'Delete ' + e.event + ' at ' + timeText(e.time));
-    btn.innerHTML = '<span data-icon="trash">' + icon('trash') + '</span>';
+    btn.textContent = 'Delete';
     btn.onclick = () => confirmRemoval(e);
     tr.insertCell().append(btn);
   }
   if (!events.length)
-    $('rows').innerHTML = '<tr><td class="empty" colspan="8">No irrigation events yet.</td></tr>';
+    $('rows').innerHTML = '<tr><td class="empty" colspan="8">No irrigation events yet</td></tr>';
   $('count').textContent = 'Total events: ' + events.length;
   $('page').textContent = page + 1 + ' of ' + pages;
   $('prev').disabled = page === 0;
@@ -527,15 +538,15 @@ function confirmRemoval(item) {
   $('confirmTitle').textContent = item ? 'Delete this event?' : 'Clear all irrigation history?';
   $('confirmBody').textContent =
     (item
-      ? item.event + ' at ' + timeText(item.time) + ' will be deleted.'
-      : 'All events for this data source will be deleted.') +
-    ' This cannot be undone. Water usage will stay unchanged.';
+      ? item.event + ' at ' + timeText(item.time) + ' will be deleted'
+      : 'All events for this data source will be deleted') +
+    ' - This cannot be undone and water usage will stay unchanged';
   $('confirmDelete').textContent = item ? 'Delete' : 'Clear all';
   dialog.returnValue = '';
   dialog.onclose = () => {
     if (dialog.returnValue !== 'delete') return;
     if (sharedHistory) {
-      if (!connected || pending) return notify('Wait for the controller to reconnect or finish.');
+      if (!connected || pending) return notify('Wait for the controller to reconnect or finish');
       return request('delete', item ? item.id : 'all');
     }
     events = item ? events.filter((e) => e !== item) : [];
@@ -595,7 +606,7 @@ $('optionsForm').onsubmit = (event) => {
       )
         throw Error();
     } catch {
-      $('formError').textContent = 'Enter a valid ws:// or wss:// URL.';
+      $('formError').textContent = 'Enter a valid ws:// or wss:// URL';
       return;
     }
   }

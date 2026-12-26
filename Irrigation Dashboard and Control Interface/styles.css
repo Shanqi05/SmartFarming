@@ -1,5 +1,5 @@
 ﻿* { box-sizing: border-box }
-body { margin: 0; padding: 0 24px 40px; color: #202b25; font: 15px/1.45 system-ui,sans-serif; font-variant-numeric: tabular-nums }
+body { margin: 0; background: #f3f7f5; padding: 0 clamp(16px,2.2vw,40px) 40px; color: #202b25; font: 15px/1.45 system-ui,sans-serif; font-variant-numeric: tabular-nums }
 h1,h2 { margin: 0; letter-spacing: -.025em }
 h1 { font-size: 30px; color: #163f30 }
 #farmName { overflow-wrap: anywhere }
@@ -13,13 +13,12 @@ header {
   min-height: 130px;
   display: grid;
   align-items: center;
-  border-radius: 8px;
-  background: #e6f4e6 url("landscape.svg") right center / cover no-repeat;
+  border-radius: 20px;
+  background: linear-gradient(90deg,#ecf7ef 0%,transparent 58%), #e6f4e6 url("landscape.svg") right center / cover no-repeat;
 }
-#monitoring,.split,details { border-bottom: 1px solid #dae2dc }
-#monitoring,.split,details { padding: 20px 0 }
+#monitoring { padding: 22px 0 18px }
 #events > .actions { margin-top: 12px; justify-content: flex-end }
-button,select,input { font: inherit; font-size: 14px; color: inherit; background: white; border: 1px solid #cad3ce; border-radius: 5px; padding: 7px 11px }
+button,select,input { font: inherit; font-size: 14px; color: inherit; background: white; border: 1px solid #cad3ce; border-radius: 9px; padding: 7px 11px }
 button,select,summary { cursor: pointer }
 button { justify-content: center; min-height: 36px }
 button:hover:enabled { background: #edf4ef; color: #154c34 }
@@ -29,26 +28,23 @@ button[aria-pressed=true],.primary { background: #216346; color: white; border-c
 #start:enabled { background: #216346; border-color: #216346 }
 #stop:enabled { background: #ae3434; border-color: #ae3434 }
 .buttons button:enabled:hover { filter: brightness(.9) }
-[data-icon] svg { display: block; width: 16px; height: 16px }
-.iconBtn,td button { padding: 8px }
+td button { padding: 8px }
 td button { border: none }
 .danger,.error,#formError,#notice,.warn { color: #a34120 }
 .sensors,.split,.totals,.buttons,.segmented,.ranges { display: grid; gap: 8px; grid-template-columns: repeat(2,minmax(0,1fr)) }
-.sensors { grid-template-columns: repeat(4,1fr); margin-top: 18px }
+.sensors { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin-top: 14px }
 .sensorName,.updated,.hint,.totals span,.pagination,small,#series,.off,th { color: #586660; font-size: 14px }
-.value { font-size: 29px; font-weight: 550 }
+.value { font-size: clamp(26px,2.2vw,38px); font-weight: 650; letter-spacing: -.04em }
 small { font-weight: 400; font-size: 16px }
-.pill { font-size: 13px; font-weight: 500 }
-.pill:not(.warn,.off) { color: #196442 }
-.split { grid-template-columns: 1.65fr 1fr; gap: 40px }
+.split { grid-template-columns: minmax(0,1.7fr) minmax(330px,1fr); gap: 18px }
 .split section { min-width: 0 }
 .segmented,.buttons,.totals,.chartHead { margin-top: 15px }
-.totals b,.note b { display: block }
+.totals b { display: block }
 .totals b { font-size: 19px; font-weight: 550 }
 .ranges { grid-template-columns: repeat(3,auto); gap: 3px }
 .ranges button { padding: 4px 8px; min-height: 30px; font-size: 13px; border-color: transparent }
 #plot { position: relative; margin-top: 10px }
-#graph { display: block; width: 100%; height: 175px; font-size: 11px; fill: #586660 }
+#graph { display: block; width: 100%; height: clamp(210px,23vh,330px); font-size: 11px; fill: #586660 }
 #tooltip,#toast { position: absolute; background: #20362c; color: white; padding: 6px 10px; border-radius: 4px; font-size: 12px; transform: translateX(-50%); pointer-events: none }
 #toast { position: fixed; bottom: 24px; left: 50% }
 #condition { float: right; line-height: 25px }
@@ -63,7 +59,7 @@ dialog::backdrop { background: #13291d55 }
 dialog label { display: block; margin-top: 14px }
 dialog input,dialog select { width: 100%; margin-top: 5px }
 dialog .actions { justify-content: flex-end }
-@media(max-width:760px) {
+@media(max-width:900px) {
   body { padding-inline: 16px }
   .sensors { grid-template-columns: 1fr 1fr; gap: 16px }
   .split { grid-template-columns: 1fr; gap: 24px }
@@ -79,8 +75,41 @@ dialog .actions { justify-content: flex-end }
   #condition { float: none; display: inline-block }
 }
 
-.sensor meter { display:block; width:100%; height:12px; margin:5px 0 8px; border:0 }
-.sensor meter[hidden] { display:none }
-.sensor meter::-webkit-meter-bar { background:#edf1ee; border:0 }
-.sensor meter::-webkit-meter-optimum-value { background:var(--gauge) }
-.sensor meter::-moz-meter-bar { background:var(--gauge) }
+h1,h2,.sensorName,.reading,#series { display:flex; align-items:center; gap:9px }
+#farmName { display:block; margin:3px 0 0; color:#315a47; font-weight:550 }
+.card,details { background:white; border:1px solid #dfe8e2; border-radius:10px; padding:clamp(16px,1.5vw,26px); box-shadow:none }
+details { margin-top:18px }
+summary::marker { color:#32835b }
+.sensor { position:relative; min-width:0; transition:box-shadow .18s }
+.sensorName { font-weight:600; color:#44574e }
+.reading { justify-content:space-between; flex-wrap:wrap; margin-top:10px; gap:4px }
+.value small { letter-spacing:0 }
+.sensor .chartLink,.sensor .chartLink:hover:enabled { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; border:0; background:transparent }
+.sensor .chartLink[aria-pressed=true] { box-shadow:inset 0 0 0 1px #648575 }
+.sensor:hover { box-shadow:0 5px 16px #183c2915 }
+:focus-visible { outline:3px solid #287fbd; outline-offset:3px }
+#notice { color:#994819; background:#fff1df }
+.statusText { font-size:14px; font-weight:500 }
+#notice,.totals>div { padding:14px; border-radius:12px }
+.segmented,.ranges { background:#eff4f1; padding:4px; border-radius:12px }
+.segmented button:not([aria-pressed=true]),.ranges button:not([aria-pressed=true]) { background:transparent; border-color:transparent }
+button { font-weight:550 }
+.buttons button { min-height:42px }
+.totals>div { background:#eef7f4 }
+.totals b { font-size:23px; color:#18583f }
+#advice { margin-top:12px }
+.note { margin:5px 0 }
+.note b { font-weight:500 }
+td,th { padding:12px }
+tbody tr:hover { background:#f6faf7 }
+@media(max-width:600px) {
+  .sensors,.split { gap:10px }
+  .sensor { padding:12px }
+  .sensorName { font-size:13px; gap:6px }
+  .reading { align-items:flex-start; flex-direction:column }
+  .value { font-size:24px }
+  .bar { gap:16px }
+  .connection { margin-left:auto }
+  .totals>div { padding:10px }
+}
+.pagination { flex-wrap:wrap }
