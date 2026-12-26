@@ -332,7 +332,7 @@
         "id": "7ccec45f51a39198",
         "type": "link out",
         "z": "74c21c1443677bb0",
-        "name": "SENSOR_TO IRRIGATION",
+        "name": "SENSOR_TO_IRRIGATION",
         "mode": "link",
         "links": [],
         "x": 1685,
@@ -634,7 +634,7 @@
         "z": "74c21c1443677bb0",
         "group": "31df8d155e23855b",
         "name": "Humidity Trend",
-        "label": "Humudity Trend",
+        "label": "Humidity Trend",
         "order": 4,
         "chartType": "line",
         "category": "topic",
@@ -1288,84 +1288,6 @@
         ]
     },
     {
-        "id": "5d8005773ed9899d",
-        "type": "inject",
-        "z": "74c21c1443677bb0",
-        "name": "Test Invalid",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "",
-        "payloadType": "date",
-        "x": 1160,
-        "y": 1260,
-        "wires": [
-            [
-                "2b20a971a0aaaa92"
-            ]
-        ]
-    },
-    {
-        "id": "2b20a971a0aaaa92",
-        "type": "function",
-        "z": "74c21c1443677bb0",
-        "name": "Bad Record",
-        "func": "const sim = flow.get('sim');\nmsg.payload = { tick_id: sim.tick_id, timestamp: new Date().toISOString(),\n    temperature: 30, humidity: -1, soil_moisture: 50, light_intensity: 75 };\nreturn msg;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1350,
-        "y": 1260,
-        "wires": [
-            [
-                "b740c2b8fbefee33"
-            ]
-        ]
-    },
-    {
-        "id": "04f88c4d697e1d78",
-        "type": "inject",
-        "z": "74c21c1443677bb0",
-        "name": "Test Late",
-        "props": [
-            {
-                "p": "payload"
-            },
-            {
-                "p": "topic",
-                "vt": "str"
-            }
-        ],
-        "repeat": "",
-        "crontab": "",
-        "once": false,
-        "onceDelay": 0.1,
-        "topic": "",
-        "payload": "{\"tick_id\":999999,\"pump_on\":true,\"ok\":true,\"water_liters\":0}",
-        "payloadType": "json",
-        "x": 1500,
-        "y": 360,
-        "wires": [
-            [
-                "224dfebdc59fe8f8"
-            ]
-        ]
-    },
-    {
         "id": "e5207401827b13a8",
         "type": "ui-group",
         "name": "Live Readings",
@@ -1508,7 +1430,7 @@
         }
     },
     {
-        "id": "946f9cf2018e3d90",
+        "id": "0c9609cf12a2cafa",
         "type": "global-config",
         "env": [],
         "modules": {
