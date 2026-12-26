@@ -1,0 +1,1518 @@
+[
+    {
+        "id": "74c21c1443677bb0",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "1d42dd3d3cb1764b",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "30",
+        "payloadType": "num",
+        "x": 970,
+        "y": 840,
+        "wires": [
+            [
+                "e97c8ab1fb108674"
+            ]
+        ]
+    },
+    {
+        "id": "e97c8ab1fb108674",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Sensor Simulator",
+        "func": "const PRESETS = {\n    normal: { temperature: 30, humidity: 65, soil_moisture: 50, light_intensity: 75 },\n    dry:    { temperature: 30, humidity: 65, soil_moisture: 25, light_intensity: 75 },\n    hot:    { temperature: 38, humidity: 90, soil_moisture: 50, light_intensity: 75 },\n    wet:    { temperature: 30, humidity: 65, soil_moisture: 65, light_intensity: 75 }\n};\nconst fresh = () => ({\n    tick_id: 0, temperature: 30, humidity: 65, soil_moisture: 25,\n    light_intensity: 75, pump_on: false,\n    pending_tick: null, pending_time: null, preset: null\n});\nlet sim = flow.get('sim') || fresh();\n\nif (msg.topic === 'reset') {\n    flow.set('sim', fresh());\n    node.status({ text: 'reset' });\n    return [null, null, { payload: [] }, { payload: 'OFF' }];\n}\nif (msg.topic === 'preset') {\n    if (!PRESETS[msg.payload]) { node.warn('Unknown preset'); return null; }\n    sim.preset = msg.payload;\n    flow.set('sim', sim);\n    node.status({ text: 'next tick: ' + msg.payload });\n    return null;\n}\nif (sim.pending_tick !== null) {\n    // still waiting; release only if stuck (e.g. after a redeploy)\n    if (Date.now() - Date.parse(sim.pending_time) < 4000) return null;\n    sim.pending_tick = null;\n    sim.pump_on = false;\n}\n\nconst clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));\nconst step = (n) => Math.floor(Math.random() * (2 * n + 1)) - n;\nconst preset = sim.preset;\n\nif (preset) {\n    Object.assign(sim, PRESETS[preset]);\n    sim.preset = null;\n} else if (sim.tick_id > 0) {\n    sim.soil_moisture = clamp(sim.soil_moisture + (sim.pump_on ? 5 : -3), 0, 100);\n    sim.temperature = clamp(sim.temperature + step(1), 20, 40);\n    sim.humidity = clamp(sim.humidity + step(2), 40, 95);\n    sim.light_intensity = clamp(sim.light_intensity + step(3), 0, 100);\n}\nsim.tick_id += 1;\n\nconst record = {\n    tick_id: sim.tick_id,\n    timestamp: new Date().toISOString(),\n    temperature: sim.temperature,\n    humidity: sim.humidity,\n    soil_moisture: sim.soil_moisture,\n    light_intensity: sim.light_intensity\n};\nsim.pending_tick = record.tick_id;\nsim.pending_time = record.timestamp;\nflow.set('sim', sim);\nnode.status({ fill: 'green', shape: 'dot', text: 'tick ' + record.tick_id });\n\n// Watchdog: no feedback within 3 s -> pump OFF and release the gate\nsetTimeout(() => {\n    const s = flow.get('sim');\n    if (!s || s.pending_tick !== record.tick_id || s.pending_time !== record.timestamp) return;\n    s.pending_tick = null;\n    s.pump_on = false;\n    flow.set('sim', s);\n    node.status({ fill: 'red', shape: 'ring', text: 'timeout tick ' + record.tick_id });\n    node.send([null,\n        { payload: { tick_id: record.tick_id, fault: 'FEEDBACK_TIMEOUT' } },\n        null,\n        { payload: 'OFF (FAULT: no feedback)' }]);\n}, 3000);\n\nreturn [{ payload: record, preset: preset }, null, null, null];",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "flow.set('sim', undefined);\nflow.set('last_conditions', undefined);",
+        "finalize": "",
+        "libs": [],
+        "x": 1170,
+        "y": 840,
+        "wires": [
+            [
+                "62be0f9ad048724d",
+                "ec16430c6040bc4f",
+                "f8e7ea4824692c6a",
+                "b740c2b8fbefee33",
+                "7ccec45f51a39198"
+            ],
+            [
+                "872207c1c9f09611"
+            ],
+            [
+                "eaa92891b69a02da",
+                "46042a079f818a43",
+                "edc05c91c9872f02",
+                "bf419da039e88ae1"
+            ],
+            [
+                "13b9ecef52e9bc90"
+            ]
+        ]
+    },
+    {
+        "id": "ec16430c6040bc4f",
+        "type": "delay",
+        "z": "74c21c1443677bb0",
+        "name": "",
+        "pauseType": "delay",
+        "timeout": "1",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 1300,
+        "y": 440,
+        "wires": [
+            [
+                "c9c8e782be197031"
+            ]
+        ]
+    },
+    {
+        "id": "c9c8e782be197031",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Mock Feedback",
+        "func": "// TEMPORARY: pretends to be Member 3 + 4\nconst s = msg.payload;\nconst sim = flow.get('sim');\nlet pump = sim.pump_on;                  // hold between 40 and 60\nif (s.soil_moisture < 40) pump = true;\nif (s.soil_moisture >= 60) pump = false;\nmsg.payload = { tick_id: s.tick_id, pump_on: pump, ok: true, water_liters: 0 };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1500,
+        "y": 440,
+        "wires": [
+            [
+                "224dfebdc59fe8f8"
+            ]
+        ]
+    },
+    {
+        "id": "224dfebdc59fe8f8",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Pump Feedback",
+        "func": "const f = msg.payload;\nconst sim = flow.get('sim');\nif (!sim || !f || f.tick_id !== sim.pending_tick) {\n    node.warn('Ignored late feedback, tick ' + (f && f.tick_id));\n    return null;\n}   // late or duplicate\nif (typeof f.ok !== 'boolean' || typeof f.pump_on !== 'boolean') return null;\n\nsim.pump_on = f.ok && f.pump_on;\nsim.pending_tick = null;\nflow.set('sim', sim);\n\nconst state = sim.pump_on ? 'ON' : 'OFF';\nconst water = Number.isFinite(f.water_liters) ? f.water_liters.toFixed(2) + ' L' : '-';\nreturn [{ payload: f.ok ? state : 'OFF (FAULT)' }, { payload: water }];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1720,
+        "y": 360,
+        "wires": [
+            [
+                "13b9ecef52e9bc90"
+            ],
+            [
+                "f01e51f6e63f162a"
+            ]
+        ]
+    },
+    {
+        "id": "62be0f9ad048724d",
+        "type": "debug",
+        "z": "74c21c1443677bb0",
+        "name": "debug ",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1310,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "42a218252be01ae2",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Preset Dry",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "preset",
+        "payload": "dry",
+        "payloadType": "str",
+        "x": 960,
+        "y": 920,
+        "wires": [
+            [
+                "e97c8ab1fb108674"
+            ]
+        ]
+    },
+    {
+        "id": "96ee83da312b7272",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Preset Hot",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "preset",
+        "payload": "hot",
+        "payloadType": "str",
+        "x": 960,
+        "y": 980,
+        "wires": [
+            [
+                "e97c8ab1fb108674"
+            ]
+        ]
+    },
+    {
+        "id": "b549741b01006c9d",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Preset Wet",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "preset",
+        "payload": "wet",
+        "payloadType": "str",
+        "x": 960,
+        "y": 780,
+        "wires": [
+            [
+                "e97c8ab1fb108674"
+            ]
+        ]
+    },
+    {
+        "id": "7f6d05651a6ec3d0",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Reset",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "reset",
+        "x": 970,
+        "y": 1060,
+        "wires": [
+            [
+                "e97c8ab1fb108674"
+            ]
+        ]
+    },
+    {
+        "id": "f8e7ea4824692c6a",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Split Readings",
+        "func": "const s = msg.payload;\nconst out = (topic, value) => ({ topic: topic, payload: value });\nconst time = new Date(s.timestamp).toLocaleTimeString('en-GB');\nreturn [\n    out('Temperature', s.temperature),\n    out('Humidity', s.humidity),\n    out('Soil moisture', s.soil_moisture),\n    out('Light', s.light_intensity),\n    { payload: time + '  (tick ' + s.tick_id + ')' },\n    { payload: msg.preset ? 'TEST PRESET: ' + msg.preset.toUpperCase() : 'Live simulation' }\n];",
+        "outputs": 6,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1720,
+        "y": 1080,
+        "wires": [
+            [
+                "9a73362f49adf6c7",
+                "eaa92891b69a02da"
+            ],
+            [
+                "c4a2954f1287ba94",
+                "46042a079f818a43"
+            ],
+            [
+                "a7ea09c0c69bdf89",
+                "edc05c91c9872f02"
+            ],
+            [
+                "ce85f3c78e0999fd",
+                "bf419da039e88ae1"
+            ],
+            [
+                "f553fd821d99f485",
+                "6d80cec7720d0d6b"
+            ],
+            [
+                "b8ba2e509c6fbf5f"
+            ]
+        ]
+    },
+    {
+        "id": "b740c2b8fbefee33",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Encode for Python",
+        "func": "msg.tick_id = msg.payload.tick_id;\nmsg.payload = Buffer.from(JSON.stringify(msg.payload), 'utf8').toString('hex');\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1730,
+        "y": 1200,
+        "wires": [
+            [
+                "eda76d361fe574d6"
+            ]
+        ]
+    },
+    {
+        "id": "7ccec45f51a39198",
+        "type": "link out",
+        "z": "74c21c1443677bb0",
+        "name": "SENSOR_TO IRRIGATION",
+        "mode": "link",
+        "links": [],
+        "x": 1685,
+        "y": 1240,
+        "wires": []
+    },
+    {
+        "id": "872207c1c9f09611",
+        "type": "link out",
+        "z": "74c21c1443677bb0",
+        "name": "TICK_TIMEOUT",
+        "mode": "link",
+        "links": [],
+        "x": 1695,
+        "y": 1300,
+        "wires": []
+    },
+    {
+        "id": "9a73362f49adf6c7",
+        "type": "ui-gauge",
+        "z": "74c21c1443677bb0",
+        "name": "Temperature",
+        "group": "e5207401827b13a8",
+        "order": 1,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Temperature",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "°C",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#3e8fe5",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "20",
+                "color": "#50e13d",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "35.1",
+                "color": "#ea5353",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "60",
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 2250,
+        "y": 360,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c4a2954f1287ba94",
+        "type": "ui-gauge",
+        "z": "74c21c1443677bb0",
+        "name": "Humidity",
+        "group": "e5207401827b13a8",
+        "order": 2,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Humidity",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#ffae3d",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "40",
+                "color": "#1fe03f",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "85.1",
+                "color": "#ffae3d",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "100",
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 2240,
+        "y": 440,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "a7ea09c0c69bdf89",
+        "type": "ui-gauge",
+        "z": "74c21c1443677bb0",
+        "name": "Soil Moisture",
+        "group": "e5207401827b13a8",
+        "order": 3,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Soil Moisture",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#f21838",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "40",
+                "color": "#00ff33",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "60",
+                "color": "#5250f2",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "100",
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 2250,
+        "y": 520,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ce85f3c78e0999fd",
+        "type": "ui-gauge",
+        "z": "74c21c1443677bb0",
+        "name": "Light",
+        "group": "e5207401827b13a8",
+        "order": 4,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Light",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#879b87",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "30",
+                "color": "#1ec23f",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "80.1",
+                "color": "#e46d0c",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "100",
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 2230,
+        "y": 600,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "eaa92891b69a02da",
+        "type": "ui-chart",
+        "z": "74c21c1443677bb0",
+        "group": "31df8d155e23855b",
+        "name": "Temperature Trend",
+        "label": "Temperature Trend",
+        "order": 1,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "60",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 2270,
+        "y": 400,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "46042a079f818a43",
+        "type": "ui-chart",
+        "z": "74c21c1443677bb0",
+        "group": "31df8d155e23855b",
+        "name": "Humidity Trend",
+        "label": "Humudity Trend",
+        "order": 4,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "60",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 2260,
+        "y": 480,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "edc05c91c9872f02",
+        "type": "ui-chart",
+        "z": "74c21c1443677bb0",
+        "group": "31df8d155e23855b",
+        "name": "Soil Moisture Trend",
+        "label": "Soil Moisture Trend",
+        "order": 3,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "60",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 2270,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "bf419da039e88ae1",
+        "type": "ui-chart",
+        "z": "74c21c1443677bb0",
+        "group": "31df8d155e23855b",
+        "name": "Light Trend",
+        "label": "Light Trend",
+        "order": 2,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "",
+        "ymax": "",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": true,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "60",
+        "colors": [
+            "#0095ff",
+            "#ff0000",
+            "#ff7f0e",
+            "#2ca02c",
+            "#a347e1",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "",
+        "interpolation": "linear",
+        "x": 2250,
+        "y": 640,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "13b9ecef52e9bc90",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "3fba3623d520986e",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Pump",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 1990,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "f553fd821d99f485",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "3fba3623d520986e",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Last Update",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2370,
+        "y": 880,
+        "wires": []
+    },
+    {
+        "id": "b8ba2e509c6fbf5f",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "3fba3623d520986e",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Mode",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2570,
+        "y": 1080,
+        "wires": []
+    },
+    {
+        "id": "6d80cec7720d0d6b",
+        "type": "trigger",
+        "z": "74c21c1443677bb0",
+        "name": "",
+        "op1": "",
+        "op2": "STALE - no new data",
+        "op1type": "nul",
+        "op2type": "str",
+        "duration": "10",
+        "extend": true,
+        "overrideDelay": false,
+        "units": "s",
+        "reset": "",
+        "bytopic": "all",
+        "topic": "topic",
+        "outputs": 1,
+        "x": 2270,
+        "y": 700,
+        "wires": [
+            [
+                "f553fd821d99f485"
+            ]
+        ]
+    },
+    {
+        "id": "f01e51f6e63f162a",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "3fba3623d520986e",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Water",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 1990,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "eda76d361fe574d6",
+        "type": "exec",
+        "z": "74c21c1443677bb0",
+        "command": "python \"C:\\Users\\USER\\Downloads\\SmartFarming (1)\\SmartFarming\\Environmental Analysis and Recommendations\\farm_analyzer.py\"",
+        "addpay": "payload",
+        "append": "",
+        "useSpawn": "false",
+        "timer": "2",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Run Python",
+        "x": 1930,
+        "y": 1260,
+        "wires": [
+            [
+                "4cfcf04f82563d53"
+            ],
+            [],
+            [
+                "72c75d7757b786c9"
+            ]
+        ]
+    },
+    {
+        "id": "4cfcf04f82563d53",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Parse Python",
+        "func": "const sim = flow.get('sim');\nif (!sim || msg.tick_id !== sim.tick_id) return null;   // old reply, ignore\n\nlet r = null;\ntry { r = JSON.parse(msg.payload.toString().trim()); } catch (e) {}\n\nconst valid = r && r.ok === true && r.tick_id === msg.tick_id &&\n    r.conditions && Array.isArray(r.warnings) && Array.isArray(r.recommendations);\n\nmsg.payload = valid ? r : {\n    ok: false,\n    reason: (r && r.error && r.error.message) || 'No valid reply from Python'\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2140,
+        "y": 1160,
+        "wires": [
+            [
+                "bc9fbe7d9d4b3c67"
+            ]
+        ]
+    },
+    {
+        "id": "72c75d7757b786c9",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Check Exit",
+        "func": "const code = msg.payload && msg.payload.code;\nif (code === 0) return null;\nconst sim = flow.get('sim');\nif (msg.tick_id !== undefined && sim && msg.tick_id !== sim.tick_id) return null;\nmsg.payload = { ok: false, reason: 'Python process failed (code ' + code + ')' };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2150,
+        "y": 1300,
+        "wires": [
+            [
+                "bc9fbe7d9d4b3c67"
+            ]
+        ]
+    },
+    {
+        "id": "bc9fbe7d9d4b3c67",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Format Analysis",
+        "func": "const a = msg.payload;\nconst names = ['temperature', 'humidity', 'soil_moisture', 'light_intensity'];\nconst p = (v) => ({ payload: v });\n\nif (!a.ok) {\n    const last = flow.get('last_conditions') || {};\n    return [\n        p('Analysis unavailable: ' + a.reason),\n        ...names.map(n => p(last[n] ? last[n] + ' (STALE)' : '-')),\n        p('-'),\n        p('-')\n    ];\n}\nconst conditions = {};\nnames.forEach(n => conditions[n] = String(a.conditions[n]).toUpperCase());\nflow.set('last_conditions', conditions);\n\nreturn [\n    p(a.status === 'normal' ? 'NORMAL' : 'WARNING (' + a.warnings.length + ')'),\n    ...names.map(n => p(conditions[n])),\n    p(a.warnings.join(', ') || 'None'),\n    p(a.recommendations.join(', ') || 'No action needed')\n];",
+        "outputs": 7,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2360,
+        "y": 1220,
+        "wires": [
+            [
+                "70a320ae648b3d3d"
+            ],
+            [
+                "b6885bd2c1b8b443"
+            ],
+            [
+                "46f78cdc1acd1d9c"
+            ],
+            [
+                "24b15d9cc832892b"
+            ],
+            [
+                "d7e09c13193fc9a0"
+            ],
+            [
+                "62bb06d969f873c1"
+            ],
+            [
+                "4990852b84cbdd87"
+            ]
+        ]
+    },
+    {
+        "id": "70a320ae648b3d3d",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Overall",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2580,
+        "y": 1160,
+        "wires": []
+    },
+    {
+        "id": "b6885bd2c1b8b443",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Temperature status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2610,
+        "y": 1200,
+        "wires": []
+    },
+    {
+        "id": "46f78cdc1acd1d9c",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Humidity status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2600,
+        "y": 1240,
+        "wires": []
+    },
+    {
+        "id": "24b15d9cc832892b",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Soil status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2590,
+        "y": 1280,
+        "wires": []
+    },
+    {
+        "id": "d7e09c13193fc9a0",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Light status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2590,
+        "y": 1320,
+        "wires": []
+    },
+    {
+        "id": "62bb06d969f873c1",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Warnings",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2580,
+        "y": 1360,
+        "wires": []
+    },
+    {
+        "id": "4990852b84cbdd87",
+        "type": "ui-text",
+        "z": "74c21c1443677bb0",
+        "group": "fecdbea2fd7806b0",
+        "order": 7,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Recommendation",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 2610,
+        "y": 1400,
+        "wires": []
+    },
+    {
+        "id": "67a6ac72c1269652",
+        "type": "catch",
+        "z": "74c21c1443677bb0",
+        "name": "",
+        "scope": [
+            "b740c2b8fbefee33",
+            "eda76d361fe574d6",
+            "4cfcf04f82563d53"
+        ],
+        "uncaught": false,
+        "x": 1990,
+        "y": 1380,
+        "wires": [
+            [
+                "b4b41d53529bb2b9"
+            ]
+        ]
+    },
+    {
+        "id": "b4b41d53529bb2b9",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Python Fault",
+        "func": "msg.payload = { ok: false, reason: msg.error.message };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2170,
+        "y": 1380,
+        "wires": [
+            [
+                "bc9fbe7d9d4b3c67"
+            ]
+        ]
+    },
+    {
+        "id": "6b62d0f0ec8ade27",
+        "type": "link in",
+        "z": "74c21c1443677bb0",
+        "name": "PUMP_FEEDBACK",
+        "links": [],
+        "x": 1665,
+        "y": 220,
+        "wires": [
+            [
+                "224dfebdc59fe8f8"
+            ]
+        ]
+    },
+    {
+        "id": "e156ceba34aa15e3",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Preset Normal",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "preset",
+        "payload": "normal",
+        "payloadType": "str",
+        "x": 990,
+        "y": 720,
+        "wires": [
+            [
+                "e97c8ab1fb108674"
+            ]
+        ]
+    },
+    {
+        "id": "5d8005773ed9899d",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Test Invalid",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 1160,
+        "y": 1260,
+        "wires": [
+            [
+                "2b20a971a0aaaa92"
+            ]
+        ]
+    },
+    {
+        "id": "2b20a971a0aaaa92",
+        "type": "function",
+        "z": "74c21c1443677bb0",
+        "name": "Bad Record",
+        "func": "const sim = flow.get('sim');\nmsg.payload = { tick_id: sim.tick_id, timestamp: new Date().toISOString(),\n    temperature: 30, humidity: -1, soil_moisture: 50, light_intensity: 75 };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1350,
+        "y": 1260,
+        "wires": [
+            [
+                "b740c2b8fbefee33"
+            ]
+        ]
+    },
+    {
+        "id": "04f88c4d697e1d78",
+        "type": "inject",
+        "z": "74c21c1443677bb0",
+        "name": "Test Late",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"tick_id\":999999,\"pump_on\":true,\"ok\":true,\"water_liters\":0}",
+        "payloadType": "json",
+        "x": 1500,
+        "y": 360,
+        "wires": [
+            [
+                "224dfebdc59fe8f8"
+            ]
+        ]
+    },
+    {
+        "id": "e5207401827b13a8",
+        "type": "ui-group",
+        "name": "Live Readings",
+        "page": "e055538710bd3f7e",
+        "width": "6",
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "31df8d155e23855b",
+        "type": "ui-group",
+        "name": "Trends",
+        "page": "e055538710bd3f7e",
+        "width": "12",
+        "height": 1,
+        "order": 4,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "3fba3623d520986e",
+        "type": "ui-group",
+        "name": "Status",
+        "page": "e055538710bd3f7e",
+        "width": "12",
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "fecdbea2fd7806b0",
+        "type": "ui-group",
+        "name": "Analysis",
+        "page": "e055538710bd3f7e",
+        "width": 6,
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "e055538710bd3f7e",
+        "type": "ui-page",
+        "name": "Farm Monitoring",
+        "ui": "5566fd5135632e08",
+        "path": "/farm-monitoring",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "e4958d7ed84abd7f",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "tabs": [],
+        "untabbedGroups": "tabs",
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "5566fd5135632e08",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false,
+        "allowDebugView": true
+    },
+    {
+        "id": "e4958d7ed84abd7f",
+        "type": "ui-theme",
+        "name": "Theme 2",
+        "colors": {
+            "surface": "#a8cc66",
+            "primary": "#b2d968",
+            "bgPage": "#cbc9b9",
+            "groupBg": "#ffffff",
+            "groupOutline": "#ffffff"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "946f9cf2018e3d90",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.41.0"
+        }
+    }
+]
