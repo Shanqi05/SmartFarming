@@ -1,5 +1,5 @@
 ﻿* { box-sizing: border-box }
-body { margin: auto; max-width: 1080px; padding: 0 24px 40px; color: #202b25; font: 15px/1.45 system-ui,sans-serif; font-variant-numeric: tabular-nums }
+body { margin: 0; padding: 0 24px 40px; color: #202b25; font: 15px/1.45 system-ui,sans-serif; font-variant-numeric: tabular-nums }
 h1,h2 { margin: 0; letter-spacing: -.025em }
 h1 { font-size: 30px; color: #163f30 }
 #farmName { overflow-wrap: anywhere }
