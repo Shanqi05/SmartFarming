@@ -1,3 +1,4 @@
+const WebSocket = require('../Irrigation Dashboard and Control Interface/node_modules/ws');
 const assert = require('node:assert/strict');
 const socket = new WebSocket('ws://127.0.0.1:1881/smart-farming/irrigation');
 const timeout = setTimeout(() => { throw Error('Dashboard timeout'); }, 10000);

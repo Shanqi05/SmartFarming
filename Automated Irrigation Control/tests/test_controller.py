@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-EXE = Path(os.environ.get("IRRIGATION_EXE", ROOT.parent / "build" /
+EXE = Path(os.environ.get("IRRIGATION_EXE", ROOT.parents[1] / "Irrigation Dashboard and Control Interface" / "runtime/controller" /
            ("irrigation_controller.exe" if os.name == "nt" else "irrigation_controller")))
 BASE = json.loads((ROOT / "sample_input.json").read_text(encoding="utf-8"))
 

@@ -1,3 +1,5 @@
+JSON samples are in `tests/`.
+
 # Member 3 automated irrigation
 
 ## Run the shared dashboard
@@ -8,9 +10,7 @@ The launcher serves the original single-farm layout in Node-RED mode on port 188
 Opening index.html directly or via Live Server starts Member 4's browser simulation.
 Use the launcher URL for the integrated version with percentage light readings.
 
-The launcher needs node-red.cmd, Node.js and Python 3.10+ on PATH. It builds
-the C++ executable if missing. The tested Windows setup used Node.js 24.11.1,
-Node-RED 5.0.12, Python 3.14, CLion MinGW GCC 15.2, CMake 4.4.2 and Ninja 1.13.2.
+Install Node.js with npm, Python 3.10+, CMake, Ninja and a C++17 compiler. The launcher installs Node-RED locally on first use.
 Run node integration/test-dashboard.js from the project root while running
 to test the WebSocket, Python advice and manual pump commands. The test
 returns the simulated pump to automatic mode.
@@ -22,12 +22,11 @@ From Automated Irrigation Control in PowerShell run
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File build.ps1
 $hex = python -c "from pathlib import Path; print(Path('tests/sample_input.json').read_bytes().hex())"
-.\build\irrigation_controller.exe $hex
+& "../Irrigation Dashboard and Control Interface/runtime/controller/irrigation_controller.exe" $hex
 ```
 
 The script uses CLion's bundled tools or tools on PATH. The build directory
-is generated locally. Keep the runtime DLL with the executable. Tests, sample
-requests, responses and recorded results are in tests. The include folder
+is generated locally. Keep the runtime DLL with the executable. The tests use the samples in tests/. The include folder
 contains nlohmann/json 3.11.3 and its MIT licence.
 
 ## Control and integration
@@ -39,22 +38,13 @@ commands take priority. Automatic mode starts below 40% and holds the previous
 state between thresholds to avoid rapid switching. A previously running pump
 adds 2 litres/minute times elapsed seconds divided by 60 to the total.
 
-The shared integration folder holds the Node-RED flow and dashboard setup.
-The launcher runs from the C++ directory, serves a local copy of Member 4's
-dashboard and uses integration_flow.json in place of the HTTP bridge.
-Each reading goes to C++ and Member 2's Python analyzer with the same tick ID.
-Node-RED retains the pump state and water total, resetting totals on restart
-or a new local day. Commands use zero elapsed seconds. The five-second tick
-counts the last confirmed pump state for the full interval.
-
-Until Member 1 supplies the sensor flow, the simulated plot starts at 25% soil
-moisture, 30 degrees C, 65% humidity and 75% light. Soil rises by 5 points
-while watering and falls by 3 otherwise. No physical pump is connected.
+The shared flow in integration/integration_flow.json sends each simulated reading to C++ and Python
+with the same tick ID. SQLite preserves daily water usage across restarts.
+Usage resets on a new local day. Every five seconds, soil moisture rises by
+five points while watering or falls by three while idle. Commands do not
+advance simulated time. No physical pump is connected.
 
 ## Member 3 acceptance evidence
-
-The controller accepts one lowercase hex argument. See tests/test_results.txt
-for the Windows CLI run. The table covers the C++ portion of each scenario.
 
 | Case | Observed controller result |
 |---|---|
@@ -66,8 +56,3 @@ for the Windows CLI run. The table covers the C++ portion of each scenario.
 | T06 | At 65%, manual ON returned WET_CUTOFF and safety_stop true. |
 | T07 | The nine-tick CLI trace stopped at tick 8 and held OFF at tick 9 with 1.17 L displayed. |
 | T08 | Invalid fields and malformed input returned INVALID_INPUT without a pump decision. |
-
-For the group demo, rerun the shared scenarios with Member 1's actual flow.
-Check feedback, fault handling and clearing of manual commands with Member 4.
-The local demo uses simulated readings and applies dashboard commands immediately.
-The final flow should apply commands on the next accepted sensor tick.

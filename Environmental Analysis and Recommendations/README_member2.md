@@ -47,8 +47,7 @@ Python standard libraries used:
 | sample_input.json | Sample sensor reading |
 | sample_output.json | Sample successful analysis response |
 | sample_error.json | Sample unsuccessful response |
-| README.md | Module documentation |
-| test_results.txt | Recorded automated test results |
+| README_member2.md | Module documentation |
 
 ## 4. Object-Oriented Design
 

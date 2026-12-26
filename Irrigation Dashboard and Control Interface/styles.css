@@ -78,3 +78,9 @@ dialog .actions { justify-content: flex-end }
   #updated { font-size: 13px }
   #condition { float: none; display: inline-block }
 }
+
+.sensor meter { display:block; width:100%; height:12px; margin:5px 0 8px; border:0 }
+.sensor meter[hidden] { display:none }
+.sensor meter::-webkit-meter-bar { background:#edf1ee; border:0 }
+.sensor meter::-webkit-meter-optimum-value { background:var(--gauge) }
+.sensor meter::-moz-meter-bar { background:var(--gauge) }

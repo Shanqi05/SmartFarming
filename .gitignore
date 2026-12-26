@@ -1,0 +1,9 @@
+node_modules/
+runtime/
+build/
+__pycache__/
+*.sqlite3*
+/Automated Irrigation Control/cmake-build-*/
+/Automated Irrigation Control/irrigation_controller.exe
+/Automated Irrigation Control/irrigation_controller
+/Automated Irrigation Control/.idea/

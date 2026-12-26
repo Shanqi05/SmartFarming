@@ -1,0 +1,50 @@
+const fs=require('fs'), path=require('path'), assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const dir=path.resolve(__dirname,'../Irrigation Dashboard and Control Interface');
+const nodes=require('./integration_flow.json');
+const temp=fs.mkdtempSync(path.join(dir,'runtime/test-'));
+const helper=path.join(temp,'history.py');
+fs.copyFileSync(path.join(dir,'history.py'),helper);
+const database=req=>JSON.parse(execFileSync('python',[helper],{input:JSON.stringify(req)}));
+const flow=new Map();
+const [prepare,finish,analyze]=nodes.filter(n=>n.type==='function').map(n=>
+    new Function('flow','global','node','msg',n.func).bind(null,flow,new Map([['database',database]]),console));
+function step(action,value) {
+    const [msg,reply]=prepare(action ? {_session:{},payload:JSON.stringify({action,value})} : {topic:'tick'});
+    if(reply) return JSON.parse(reply.payload);
+    msg.rc={code:0};
+    msg.payload=execFileSync(path.join(dir,'runtime/controller/irrigation_controller.exe'),[msg.payload]).toString();
+    analyze(msg);
+    msg.payload=execFileSync('python',[path.resolve(__dirname,'../Environmental Analysis and Recommendations/farm_analyzer.py'),msg.payload]).toString();
+    finish(msg);
+    const status=flow.get('state').status;
+    assert.equal(status.recommendations.length,4);
+    assert.ok(!status.storageError);
+    return status;
+}
+const first=step(),second=step();
+for(const key of ['temperature','humidity','light','soilMoisture']) assert.notEqual(first[key],second[key]);
+assert.ok(second.waterLitres>0);
+assert.equal(step('mode','manual').pump,false);
+assert.equal(step('pump',true).pump,true);
+assert.equal(step('pump',false).pump,false);
+step('mode','automatic');
+let wet;
+for(let i=0;i<6;i++) wet=step();
+assert.equal(wet.soilMoisture,60);
+assert.equal(wet.pump,false);
+step('mode','manual');
+const locked=step('pump',true);
+assert.equal(locked.pump,false);
+flow.clear();
+const restored=step('status');
+assert.deepEqual(restored.history,locked.history);
+assert.equal(restored.waterLitres,locked.waterLitres);
+const count=restored.history.length;
+assert.equal(step('delete',restored.history[0].id).history.length,count-1);
+assert.equal(step('delete','all').history.length,0);
+fs.unlinkSync(helper);
+fs.unlinkSync(path.join(temp,'irrigation.sqlite3'));
+fs.rmdirSync(temp);
+console.log('Flow, analysis, irrigation, restart and history passed');
+

@@ -21,23 +21,6 @@ const Simulation = (() => {
     return history;
   }
 
-  function exampleEvents(now) {
-    const day = new Date(now).toDateString();
-    return [
-      [921, 'Target moisture reached', false, 60, 4.8],
-      [969, 'Low moisture detected', true, 39, 0],
-    ]
-      .map(([ago, event, pump, soilMoisture, waterLitres]) => ({
-        time: now - ago * 1000,
-        event,
-        pump,
-        waterLitres,
-        soilMoisture,
-        mode: 'automatic',
-      }))
-      .filter((e) => new Date(e.time).toDateString() === day);
-  }
-
   function update(state, now, action, value) {
     // Accelerate changes in soil moisture while keeping the flow in real L/min.
     const seconds = Math.max(0, (now - state.time) / 1000);
@@ -85,5 +68,5 @@ const Simulation = (() => {
         : note('light', 'Light sufficient', 'Maintain light exposure.'),
     ];
   }
-  return { preview, sample, exampleEvents, update, advice };
+  return { preview, sample, update, advice };
 })();

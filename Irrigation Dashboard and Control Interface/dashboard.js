@@ -43,9 +43,12 @@ let live = false,
   notes = [],
   events = [],
   page = 0;
+const integrated = location.port === '1881' && ['127.0.0.1', 'localhost'].includes(location.hostname);
 let started,
   interval,
-  endpoint = read('endpoint', 'ws://127.0.0.1:1880/smart-farming/irrigation');
+  endpoint = integrated
+    ? 'ws://127.0.0.1:1881/smart-farming/irrigation'
+    : read('endpoint', 'ws://127.0.0.1:1881/smart-farming/irrigation');
 let farm = read('farm', 'Greenhouse 01');
 let connected = false,
   pending = false,
@@ -62,7 +65,7 @@ for (const [key, m] of Object.entries(metrics)) {
     'beforeend',
     `
     <article class="card sensor" id="sensor-${key}">
-      <div><div class="sensorName">${m.label}</div><div class="value"></div><span class="pill"></span></div>
+      <div><div class="sensorName">${m.label}</div><div class="value"></div><meter aria-label="${m.label}" min="0"></meter><span class="pill"></span></div>
     </article>`
   );
 }
@@ -85,6 +88,11 @@ function renderReadings() {
       available = Number.isFinite(value);
     card.querySelector('.value').innerHTML =
       fixed(value, key === 'light' ? 0 : 1) + ' <small>' + m.unit + '</small>';
+    const gauge = card.querySelector('meter');
+    gauge.hidden = !available;
+    gauge.max = m.max;
+    gauge.value = available ? value : 0;
+    gauge.style.setProperty('--gauge', m.color);
     const advice = notes.find((n) => n.key === key);
     let label = 'No data',
       type = 'off';
@@ -151,7 +159,9 @@ function renderControl() {
   $('water').innerHTML = fixed(ready ? state.waterLitres : null, 2) + ' <small>L</small>';
   $('flow').innerHTML = fixed(ready ? state.flowRate : null) + ' <small>L/min</small>';
 }
+let sharedHistory = false;
 function logEvent(event) {
+  if (sharedHistory) return;
   const { time, mode, pump, soilMoisture, waterLitres } = state;
   events.unshift({ event, time, mode, pump, soilMoisture, waterLitres });
   save(historyKey(), events);
@@ -196,7 +206,7 @@ function demoTick(action, value) {
 function beginDemo() {
   started = Date.now();
   const known = read('demoSnapshot', null);
-  events = read('demo', Simulation.exampleEvents(started));
+  events = read('demo', []);
   const today = known && dateText(known.time) === dateText(started);
   samples = Simulation.preview(started);
   state = {
@@ -204,13 +214,12 @@ function beginDemo() {
     mode: 'automatic',
     pump: false,
     flowRate: 0,
-    waterLitres: today ? known.waterLitres : (Simulation.exampleEvents(started)[0]?.waterLitres ?? 0),
+    waterLitres: 0,
   };
   if (today) {
     state = { ...known, time: started };
     samples = read('demoSamples', []).filter((sample) => sample.time > started - 900000);
   }
-  save('demo', events);
   demoTick();
   interval = setInterval(() => demoTick(), 3000);
 }
@@ -296,6 +305,15 @@ function receive(event) {
   connected = true;
   $('source').classList.remove('error');
   $('notice').hidden = true;
+  sharedHistory = Array.isArray(data.history);
+  if (sharedHistory) {
+    events = data.history;
+    renderHistory();
+  }
+  if (data.storageError || !advice.length) {
+    $('notice').hidden = false;
+    $('notice').textContent = data.storageError || 'Python analysis unavailable.';
+  }
   accept(next, advice);
   if (queuedCommand) {
     const { action, value } = queuedCommand;
@@ -339,7 +357,11 @@ function switchSource(useLive) {
   awaitingReply = pending = connected = false;
   notes = [];
   samples = [];
+  sharedHistory = false;
   live = useLive;
+  const percentageLight = live && new URL(endpoint).port === '1881';
+  metrics.light.unit = percentageLight ? '%' : 'lux';
+  metrics.light.max = percentageLight ? 100 : 1200;
   $('sourceText').textContent = live ? 'Node-RED' : 'Simulation';
   $('source').classList.remove('error');
   $('notice').hidden = true;
@@ -512,6 +534,10 @@ function confirmRemoval(item) {
   dialog.returnValue = '';
   dialog.onclose = () => {
     if (dialog.returnValue !== 'delete') return;
+    if (sharedHistory) {
+      if (!connected || pending) return notify('Wait for the controller to reconnect or finish.');
+      return request('delete', item ? item.id : 'all');
+    }
     events = item ? events.filter((e) => e !== item) : [];
     save(historyKey(), events);
     renderHistory();
@@ -584,4 +610,4 @@ $('optionsForm').onsubmit = (event) => {
   renderReadings();
   $('options').close();
 };
-switchSource(false);
+switchSource(integrated);
