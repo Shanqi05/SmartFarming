@@ -2,7 +2,6 @@
 body { margin: 0; background: #f3f7f5; padding: 0 clamp(16px,2.2vw,40px) 40px; color: #202b25; font: 15px/1.45 system-ui,sans-serif; font-variant-numeric: tabular-nums }
 h1,h2 { margin: 0; letter-spacing: -.025em }
 h1 { font-size: 30px; color: #163f30 }
-#farmName { overflow-wrap: anywhere }
 .bar > div:first-child { max-width: 100% }
 h2,summary { font-size: 17px; font-weight: 600 }
 .bar,.row,.sectionHead,.connection,.actions,button { display: flex; align-items: center; gap: 8px }
@@ -75,7 +74,6 @@ dialog .actions { justify-content: flex-end }
 }
 
 h1,h2,.sensorName,.reading,#series { display:flex; align-items:center; gap:9px }
-#farmName { display:block; margin:3px 0 0; color:#315a47; font-weight:550 }
 .card,details { background:white; border:1px solid #dfe8e2; border-radius:10px; padding:clamp(16px,1.5vw,26px); box-shadow:none }
 details { margin-top:18px }
 summary::marker { color:#32835b }

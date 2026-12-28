@@ -49,7 +49,6 @@ let started,
   endpoint = integrated
     ? 'ws://127.0.0.1:1881/smart-farming/irrigation'
     : read('endpoint', 'ws://127.0.0.1:1881/smart-farming/irrigation');
-let farm = read('farm', 'Greenhouse 01');
 let connected = false,
   pending = false,
   socket = null,
@@ -77,7 +76,6 @@ function setStatus(el, name, type = '') {
   el.textContent = name;
 }
 function renderReadings() {
-  $('farmName').textContent = farm;
   $('date').textContent = new Date().toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -582,7 +580,6 @@ function showFields() {
   $('formError').textContent = '';
 }
 $('settings').onclick = $('source').onclick = () => {
-  $('nameInput').value = farm;
   $('endpoint').value = endpoint;
   $('provider').value = live ? 'live' : 'demo';
   $('soilInput').value = '';
@@ -610,8 +607,6 @@ $('optionsForm').onsubmit = (event) => {
       return;
     }
   }
-  farm = $('nameInput').value.trim();
-  save('farm', farm);
   if (useLive) {
     endpoint = url;
     save('endpoint', endpoint);
