@@ -14,7 +14,7 @@ header {
   display: grid;
   align-items: center;
   border-radius: 20px;
-  background: linear-gradient(90deg,#ecf7ef 0%,transparent 58%), #e6f4e6 url("landscape.svg") right center / cover no-repeat;
+  background: #def3df;
 }
 #monitoring { padding: 22px 0 18px }
 #events > .actions { margin-top: 12px; justify-content: flex-end }
@@ -66,7 +66,6 @@ dialog .actions { justify-content: flex-end }
   .control { grid-row: 1 }
   header {
     padding: 16px;
-    background-image: linear-gradient(90deg,#e6f4e6 10%,transparent 90%),url("landscape.svg");
   }
   h1 { font-size: 23px }
   #date { display: none }

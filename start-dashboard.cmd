@@ -19,8 +19,7 @@ if not exist "%member4%\runtime\controller\irrigation_controller.exe" (
   if errorlevel 1 goto failed
 )
 node ..\integration\prepare-demo.js || goto failed
-echo Node-RED editor http://127.0.0.1:1881/red/
-echo Open http://127.0.0.1:1881/ after the flows start. Press Ctrl+C to stop.
+echo Starting Smart Farming...
 node "%member4%\node_modules\node-red\red.js" --userDir "%member4%\runtime\demo" --settings "%CD%\..\integration\demo-settings.js"
 if not errorlevel 1 exit /b 0
 :failed
